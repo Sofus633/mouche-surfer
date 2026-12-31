@@ -1,0 +1,21 @@
+{
+  "name": "mouche-surfer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Jeu 3D de type Subway Surfers dans une forêt sombre : incarnez une mouche poursuivie par un bébé mygale géant mignon avec un chapeau !",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "three": "^0.184.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.184.0",
+    "typescript": "^6.0.2",
+    "vite": "^8.0.3"
+  }
+}

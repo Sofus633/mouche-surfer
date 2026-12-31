@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Mouche Surfer 3D — Explore librement une forêt lumineuse en Open World 3D, évite les toiles d'araignées et fuis le bébé mygale géant à chapeau !"
+    />
+    <title>Mouche Surfer · Open World 3D</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Outfit:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="app">
+      <div id="game-container" aria-label="Scène 3D de la forêt ouverte"></div>
+
+      <svg id="swipe-trail" class="swipe-trail" aria-hidden="true">
+        <defs>
+          <filter id="swipe-glow" x="-40%" y="-40%" width="180%" height="180%">
+            <feGaussianBlur stdDeviation="3.4" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+          <marker
+            id="swipe-arrow"
+            viewBox="0 0 12 12"
+            refX="10"
+            refY="6"
+            markerWidth="9"
+            markerHeight="9"
+            orient="auto-start-reverse"
+          >
+            <path d="M1.2 1.4 L10.4 6 L1.2 10.6 Z" fill="#ffd86b" />
+          </marker>
+        </defs>
+        <line id="swipe-line" class="swipe-line" x1="0" y1="0" x2="0" y2="0" />
+        <circle id="swipe-origin" class="swipe-dot" cx="0" cy="0" r="5.5" />
+        <circle id="swipe-tip" class="swipe-dot swipe-dot-tip" cx="0" cy="0" r="4" />
+      </svg>
+
+      <div id="hud" class="hud is-hidden" aria-live="polite">
+        <div class="hud-top">
+          <section class="hud-panel hud-stats">
+            <p class="hud-kicker">Score</p>
+            <p id="hud-score" class="hud-score">0</p>
+            <dl class="hud-meta">
+              <div>
+                <dt>Meilleur score</dt>
+                <dd id="hud-best">0</dd>
+              </div>
+              <div>
+                <dt>Distance</dt>
+                <dd><span id="hud-distance">0</span> m</dd>
+              </div>
+              <div>
+                <dt>Vitesse</dt>
+                <dd><span id="hud-speed">0</span> km/h</dd>
+              </div>
+              <div>
+                <dt>Altitude</dt>
+                <dd><span id="hud-altitude">1.3</span> m</dd>
+              </div>
+            </dl>
+            <div class="level-chip">
+              <div class="level-head">
+                <span>Niveau <strong id="hud-level">1</strong></span>
+                <span class="level-sub">Pièges +</span>
+              </div>
+              <div class="level-track">
+                <div id="hud-level-bar" class="level-bar"></div>
+              </div>
+            </div>
+            <p id="hud-biome" class="hud-biome">🌲 Forêt Lumineuse</p>
+            <p id="hud-hat-skill" class="hud-hat-skill is-hidden"></p>
+          </section>
+
+          <section class="hud-center" aria-live="assertive">
+            <div id="quest-panel" class="quest-panel">
+              <p class="quest-kicker">Mission</p>
+              <p id="story-chapter-label" class="story-chapter-label">Ch. 1 · Malentendu</p>
+              <div class="story-progress-track" aria-hidden="true">
+                <div id="story-progress-bar" class="story-progress-bar"></div>
+              </div>
+              <p id="story-trail-badge" class="story-trail-badge is-on-trail">✨ Sur le sentier</p>
+              <div class="quest-slots" aria-label="Clé et médaillons">
+                <span id="quest-key" class="quest-slot quest-slot-key" title="Clé">🔑</span>
+                <span id="quest-med-0" class="quest-slot quest-slot-med" title="Médaillon 1">🏅</span>
+                <span id="quest-med-1" class="quest-slot quest-slot-med" title="Médaillon 2">🏅</span>
+                <span id="quest-med-2" class="quest-slot quest-slot-med" title="Médaillon 3">🏅</span>
+              </div>
+              <p id="quest-objective" class="quest-objective">Trouve la clé et les 3 médaillons</p>
+            </div>
+            <div id="farm-panel" class="farm-panel is-hidden">
+              <p class="farm-kicker">Mode Libre · Farm</p>
+              <div class="farm-stats">
+                <div>
+                  <span>Trésors de la partie</span>
+                  <strong id="farm-run-currency">0</strong>
+                </div>
+                <div>
+                  <span>Combo</span>
+                  <strong id="farm-combo">×1</strong>
+                </div>
+              </div>
+              <p class="farm-hint">Pause [P] → Boutique</p>
+            </div>
+            <div id="cage-insert-banner" class="cage-insert-banner is-hidden">
+              <button id="btn-insert-cage" class="btn-insert-cage" type="button">
+                INSÉRER DANS LA PAROI [E]
+              </button>
+            </div>
+            <div id="boss-banner" class="boss-banner is-hidden">
+              <div class="boss-hp-head">
+                <span id="boss-hp-text">👑 REINE MAMAN MYGALE · 100 / 100 PV</span>
+              </div>
+              <div class="boss-hp-track">
+                <div id="boss-hp-bar" class="boss-hp-bar"></div>
+              </div>
+              <p id="boss-hp-hint" class="boss-hp-hint">[F] Dard de Pollen · ou traverse les Cristaux Dorés ✨</p>
+            </div>
+            <div id="powerup-immortality" class="powerup powerup-immortality is-hidden">
+              <div class="powerup-head">
+                <span class="powerup-name">Fiole d'Immortalité ✨</span>
+                <span id="powerup-immortality-time" class="powerup-time">0.0 s</span>
+              </div>
+              <div class="powerup-track">
+                <div id="powerup-immortality-bar" class="powerup-bar"></div>
+              </div>
+            </div>
+            <div id="powerup-magnet" class="powerup powerup-magnet is-hidden">
+              <div class="powerup-head">
+                <span class="powerup-name">Fiole Aimant 🧲</span>
+                <span id="powerup-magnet-time" class="powerup-time">0.0 s</span>
+              </div>
+              <div class="powerup-track">
+                <div id="powerup-magnet-bar" class="powerup-bar"></div>
+              </div>
+            </div>
+            <div id="powerup-shield" class="powerup powerup-shield is-hidden">
+              <div class="powerup-head">
+                <span class="powerup-name">Bouclier Luciole</span>
+                <span id="powerup-shield-time" class="powerup-time">0.0 s</span>
+              </div>
+              <div class="powerup-track">
+                <div id="powerup-shield-bar" class="powerup-bar"></div>
+              </div>
+            </div>
+            <div id="powerup-speed" class="powerup powerup-speed is-hidden">
+              <div class="powerup-head">
+                <span class="powerup-name">Flacon de Vitesse ⚡</span>
+                <span id="powerup-speed-time" class="powerup-time">0.0 s</span>
+              </div>
+              <div class="powerup-track">
+                <div id="powerup-speed-bar" class="powerup-bar"></div>
+              </div>
+            </div>
+            <div id="danger-alert" class="danger-alert is-hidden">
+              <p class="danger-label">⚠ Le bébé mygale se rapproche !</p>
+              <div class="danger-track">
+                <div id="danger-bar" class="danger-bar"></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="hud-panel hud-actions">
+            <div class="pollen-chip" title="Trésors unifiés collectés selon le paysage (sert aussi à payer pour sortir des toiles !)">
+              <span id="hud-currency-icon" class="currency-icon" aria-hidden="true">🌼</span>
+              <div>
+                <p id="hud-currency-name" class="hud-kicker">Pollen</p>
+                <p id="hud-pollen" class="pollen-count">0</p>
+              </div>
+            </div>
+            <div class="hud-buttons">
+              <button id="btn-mute" class="hud-btn" type="button" title="Couper ou rétablir le son (M)">
+                <span id="btn-mute-label">Son</span>
+                <kbd>M</kbd>
+              </button>
+              <button id="btn-pause" class="hud-btn" type="button" title="Mettre en pause (P / Échap)">
+                <span>Pause</span>
+                <kbd>P</kbd>
+              </button>
+            </div>
+          </section>
+        </div>
+
+        <div class="altitude-bar" aria-label="Rappel commandes 3D">
+          <span><strong>Z / ↑</strong> : Avancer (maintenir)</span>
+          <span class="sep">·</span>
+          <span><strong>↓</strong> : Reculer</span>
+          <span class="sep">·</span>
+          <span><strong>Q / D / Souris</strong> : Tourner 360°</span>
+          <span class="sep">·</span>
+          <span><strong>Espace / Clic G</strong> : Monter</span>
+          <span class="sep">·</span>
+          <span><strong>S / Ctrl / Clic D</strong> : Descendre</span>
+          <span class="sep">·</span>
+          <span><strong>E</strong> : Insérer à la cage</span>
+          <span class="sep">·</span>
+          <span><strong>F</strong> : Tirer (Boss)</span>
+        </div>
+
+        <div class="minimap-panel" aria-label="Radar forêt 3D">
+          <canvas id="minimap" width="152" height="152"></canvas>
+          <span class="minimap-label">Radar Forêt 3D</span>
+        </div>
+      </div>
+
+      <div id="castle-cutscene-overlay" class="castle-cutscene-overlay is-hidden" aria-live="polite">
+        <div class="cinema-bar cinema-bar-top" aria-hidden="true"></div>
+        <div class="castle-cutscene-title">
+          <p class="eyebrow">Niveau Final · Donjon de l’Enfer</p>
+          <h2>🏰 LE CHÂTEAU DE LA REINE MYGALE</h2>
+          <p>La grande herse s’ouvre…</p>
+        </div>
+        <div class="cinema-bar cinema-bar-bottom" aria-hidden="true"></div>
+      </div>
+
+      <div id="story-banner" class="story-banner is-hidden" aria-live="polite" aria-atomic="true">
+        <div class="story-banner-head">
+          <span id="story-speaker-icon" class="story-speaker-icon" aria-hidden="true">🐝</span>
+          <div>
+            <p id="story-speaker" class="story-speaker">Abeille Dorée</p>
+            <p id="story-chapter" class="story-chapter">Chapitre 1</p>
+          </div>
+        </div>
+        <p id="story-text" class="story-text"></p>
+      </div>
+
+      <div id="biome-banner" class="biome-banner is-hidden" aria-live="polite" aria-atomic="true">
+        <p id="biome-banner-tag" class="biome-banner-tag">CHANGEMENT DE PAYSAGE</p>
+        <h2 id="biome-banner-title" class="biome-banner-title"></h2>
+        <div class="biome-banner-line" aria-hidden="true"></div>
+        <p id="biome-banner-sub" class="biome-banner-sub"></p>
+      </div>
+
+      <div id="float-layer" class="float-layer" aria-live="polite"></div>
+
+      <div id="overlay-menu" class="overlay overlay-menu">
+        <div class="menu-vignette" aria-hidden="true"></div>
+        <article class="menu-card glass-card">
+          <p class="eyebrow">Open World 3D · Forêt, désert, neige ❄️ &amp; clairière</p>
+          <p class="menu-highlight">🐝 Abeille Dorée &amp; Boutique</p>
+          <h1 class="game-title">MOUCHE SURFER</h1>
+          <p class="game-subtitle">
+            Explore librement les paysages en 3D, évite les toiles et pièges, et fuis le bébé mygale géant à chapeau ! Sauve les mouches emprisonnées par la Maman Mygale (Clé + 3 Médaillons). Collecte la monnaie unifiée par paysage (Pollen, Sable, Flocons, Glands) et dépense tes Trésors en boutique.
+          </p>
+
+          <div class="mode-selector" role="group" aria-label="Choix du mode de jeu">
+            <button
+              id="btn-mode-story"
+              class="mode-card is-active"
+              type="button"
+              aria-pressed="true"
+            >
+              <span class="mode-card-title">📖 Mode Histoire</span>
+              <span class="mode-card-desc">Malentendu Abeille / Mygale, sentier principal &amp; Donjon de l’Enfer</span>
+            </button>
+            <button
+              id="btn-mode-farm"
+              class="mode-card"
+              type="button"
+              aria-pressed="false"
+            >
+              <span class="mode-card-title">🌼 Mode Libre (Farm)</span>
+              <span class="mode-card-desc">Récolte libre de pollen &amp; Trésors pour la Boutique</span>
+            </button>
+          </div>
+
+          <div class="menu-cta-row">
+            <button id="btn-play" class="btn-primary" type="button">LANCER L'HISTOIRE</button>
+            <button id="btn-shop-menu" class="btn-shop" type="button">BOUTIQUE</button>
+            <span class="pollen-bank-pill" title="Trésors en banque pour la boutique">
+              <span class="pollen-orb" aria-hidden="true"></span>
+              Trésors <strong id="menu-bank-pollen">0</strong>
+            </span>
+          </div>
+          <p class="hint-keys">Espace ou Entrée pour lancer l’exploration</p>
+
+          <section class="controls-card" aria-labelledby="controls-title">
+            <h2 id="controls-title">Commandes 3D · Clavier &amp; Souris</h2>
+            <div class="controls-grid">
+              <div>
+                <h3>Clavier</h3>
+                <ul>
+                  <li><kbd>Z</kbd> / <kbd>↑</kbd> — avancer (maintenir) · <kbd>↓</kbd> — reculer</li>
+                  <li><kbd>Q</kbd> / <kbd>D</kbd> / Souris — tourner à 360°</li>
+                  <li><kbd>Espace</kbd> / Clic G — monter · <kbd>S</kbd> / <kbd>Ctrl</kbd> / Clic D — descendre</li>
+                  <li><kbd>P</kbd> / <kbd>Échap</kbd> — pause · <kbd>M</kbd> — son</li>
+                  <li><kbd>E</kbd> — insérer la clé et les médaillons dans la paroi</li>
+                  <li><kbd>F</kbd> — tirer un Dard de Pollen (Boss)</li>
+                </ul>
+              </div>
+              <div>
+                <h3>Souris</h3>
+                <ul>
+                  <li><strong>Déplacer gauche / droite</strong> — tourner librement en 3D</li>
+                  <li><strong>Clic gauche / Molette haut</strong> — monter</li>
+                  <li><strong>Clic droit / Molette bas</strong> — redescendre</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          <ul class="legend" aria-label="Repères du monde ouvert">
+            <li>
+              <span class="legend-icon legend-quest" aria-hidden="true"></span>
+              <span><strong>Sauver les mouches emprisonnées par la Maman Mygale (Clé + 3 Médaillons)</strong> — insérez-les dans la paroi de la cage avec E</span>
+            </li>
+            <li>
+              <span class="legend-icon legend-pollen" aria-hidden="true"></span>
+              <span><strong>Monnaie unifiée par paysage (Pollen, Sable, Flocons, Glands)</strong> — un seul portefeuille de Trésors pour la boutique et les toiles</span>
+            </li>
+            <li>
+              <span class="legend-icon legend-snow" aria-hidden="true"></span>
+              <span><strong>Neige ❄️</strong> — biome glacial aux flocons brillants et au sol givré</span>
+            </li>
+            <li>
+              <span class="legend-icon legend-immortality" aria-hidden="true"></span>
+              <span><strong>Fiole d’Immortalité (10 s)</strong> — invulnérable, traversez tous les dangers !</span>
+            </li>
+            <li>
+              <span class="legend-icon legend-magnet" aria-hidden="true"></span>
+              <span><strong>Fiole Aimant (10 s)</strong> — attire les Trésors autour de vous</span>
+            </li>
+            <li>
+              <span class="legend-icon legend-speed" aria-hidden="true"></span>
+              <span><strong>Flacon de Vitesse</strong> — boost turbo pour semer le poursuivant !</span>
+            </li>
+            <li>
+              <span class="legend-icon legend-web" aria-hidden="true"></span>
+              <span><strong>Toiles d’araignées</strong> — payez en Trésors pour vous libérer !</span>
+            </li>
+            <li>
+              <span class="legend-icon legend-hard" aria-hidden="true"></span>
+              <span><strong>Obstacles géants</strong> — troncs empilés, pendules &amp; murailles</span>
+            </li>
+            <li>
+              <span class="legend-icon legend-bird" aria-hidden="true"></span>
+              <span><strong>Oiseaux prédateurs</strong> — rapaces orange dans le ciel, à éviter en altitude</span>
+            </li>
+          </ul>
+          <button id="btn-dev-menu" class="btn-dev-discreet" type="button">&lt;/&gt; Dev</button>
+        </article>
+      </div>
+
+      <div id="overlay-web" class="overlay overlay-modal overlay-web is-hidden">
+        <article class="modal-card glass-card web-card" role="dialog" aria-modal="true" aria-labelledby="web-title">
+          <p class="eyebrow web-eyebrow">Piège de soie</p>
+          <h2 id="web-title">PIÉGÉ DANS UNE TOILE !</h2>
+          <p class="modal-copy">
+            Impossible de sortir sans payer en Trésors ! Le bébé mygale approche…
+          </p>
+          <div class="web-timer-track">
+            <div id="web-timer-bar" class="web-timer-bar"></div>
+          </div>
+          <p class="web-timer-text">Temps restant : <strong id="web-timer-text">7.5 s</strong></p>
+
+          <div class="web-balance">
+            <div>
+              <span>Coût de libération</span>
+              <strong><span id="web-cost">5</span> Trésors</strong>
+            </div>
+            <div>
+              <span>Vos Trésors</span>
+              <strong><span id="web-pollen-have">0</span> Trésors</strong>
+            </div>
+          </div>
+
+          <div class="modal-actions">
+            <button id="btn-pay-web" class="btn-primary web-pay-btn" type="button">
+              PAYER 5 TRÉSORS POUR SORTIR
+            </button>
+            <button id="btn-giveup-web" class="btn-ghost" type="button">
+              Abandonner
+            </button>
+          </div>
+          <p id="web-hint" class="hint-keys">Espace ou Entrée pour payer si vous avez assez de Trésors</p>
+        </article>
+      </div>
+
+      <div id="overlay-pause" class="overlay overlay-modal is-hidden">
+        <article class="modal-card glass-card" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+          <p class="eyebrow">La forêt retient son souffle</p>
+          <h2 id="pause-title">Pause</h2>
+          <p class="modal-copy">La mouche plane paisiblement dans la clairière. Reprenez quand vous êtes prêt.</p>
+          <div class="modal-actions">
+            <button id="btn-resume" class="btn-primary" type="button">REPRENDRE</button>
+            <button id="btn-shop-pause" class="btn-shop" type="button">BOUTIQUE</button>
+            <button id="btn-restart-pause" class="btn-secondary" type="button">RECOMMENCER</button>
+            <button id="btn-mute-pause" class="btn-ghost" type="button">SON ON</button>
+            <button id="btn-dev-pause" class="btn-ghost btn-dev-discreet" type="button">&lt;/&gt; Dev</button>
+          </div>
+        </article>
+      </div>
+
+      <div id="overlay-gameover" class="overlay overlay-modal is-hidden">
+        <article class="modal-card glass-card gameover-card" role="dialog" aria-modal="true" aria-labelledby="gameover-title">
+          <p class="eyebrow">Fin de la partie</p>
+          <h2 id="gameover-title">Partie terminée</h2>
+          <p id="gameover-reason" class="gameover-reason">Rattrapé par le bébé mygale géant !</p>
+          <p id="gameover-record" class="record-badge is-hidden">NOUVEAU RECORD !</p>
+          <dl class="gameover-stats">
+            <div>
+              <dt>Score</dt>
+              <dd id="gameover-score">0</dd>
+            </div>
+            <div>
+              <dt>Meilleur Score</dt>
+              <dd id="gameover-best">0</dd>
+            </div>
+            <div>
+              <dt>Distance</dt>
+              <dd><span id="gameover-distance">0</span> m</dd>
+            </div>
+            <div>
+              <dt>Trésors récoltés</dt>
+              <dd id="gameover-pollen">0</dd>
+            </div>
+          </dl>
+          <button id="btn-replay" class="btn-primary" type="button">REJOUER</button>
+          <div class="menu-cta-row gameover-shop-row">
+            <button id="btn-shop-gameover" class="btn-shop" type="button">BOUTIQUE</button>
+            <span class="pollen-bank-pill" title="Trésors en banque pour la boutique">
+              <span class="pollen-orb" aria-hidden="true"></span>
+              Trésors <strong id="gameover-bank-pollen">0</strong>
+            </span>
+          </div>
+          <p class="hint-keys">Espace ou Entrée pour relancer</p>
+        </article>
+      </div>
+
+      <div id="overlay-shop" class="overlay overlay-shop is-hidden">
+        <aside class="shop-drawer glass-card" role="dialog" aria-modal="true" aria-labelledby="shop-title">
+          <header class="shop-header">
+            <div class="shop-header-copy">
+              <p class="eyebrow">Trésors unifiés</p>
+              <h2 id="shop-title">Boutique de la Forêt</h2>
+            </div>
+            <span class="pollen-bank-pill" title="Trésors en banque">
+              <span class="pollen-orb" aria-hidden="true"></span>
+              Trésors <strong id="shop-bank-pollen">0</strong>
+            </span>
+            <div class="shop-header-actions">
+              <button id="btn-shop-close" class="btn-ghost" type="button">RETOUR</button>
+              <button id="btn-shop-play" class="btn-primary" type="button">JOUER</button>
+            </div>
+          </header>
+
+          <div class="shop-tabs" role="tablist" aria-label="Rayons de la boutique">
+            <button id="tab-player" class="shop-tab is-active" type="button" role="tab" aria-selected="true">Espèces Joueur</button>
+            <button id="tab-chaser" class="shop-tab" type="button" role="tab" aria-selected="false">Poursuivant</button>
+            <button id="tab-hats" class="shop-tab" type="button" role="tab" aria-selected="false">Chapeaux</button>
+          </div>
+
+          <div id="shop-hat-target" class="shop-hat-target is-hidden" role="group" aria-label="Cible du chapeau">
+            <div class="shop-hat-target-row">
+              <button id="hat-target-player" class="target-pill is-active" type="button">Chapeau du Joueur</button>
+              <button id="hat-target-chaser" class="target-pill" type="button">Chapeau du Poursuivant</button>
+            </div>
+            <p class="shop-hat-skill-note">Les compétences s'activent avec le Chapeau du Joueur.</p>
+          </div>
+
+          <p id="shop-feedback" class="shop-feedback" aria-live="polite"></p>
+          <div id="shop-grid" class="shop-grid" role="list"></div>
+        </aside>
+      </div>
+
+      <div id="overlay-victory" class="overlay overlay-modal overlay-victory is-hidden">
+        <article class="modal-card glass-card victory-card" role="dialog" aria-modal="true" aria-labelledby="victory-title">
+          <p class="eyebrow victory-eyebrow">Réconciliation</p>
+          <h2 id="victory-title">LA PAIX EST REVENUE ! 🎉</h2>
+          <p class="modal-copy">
+            L’Abeille Dorée, le Bébé Mygale et la Reine Maman Mygale se sont enfin réconciliés.
+            Le malentendu est dissipé, les mouches sont libres, et la forêt retrouve sa douceur.
+          </p>
+          <p id="victory-bonus" class="victory-bonus">+0 Trésors</p>
+          <p id="victory-record" class="record-badge is-hidden">NOUVEAU RECORD !</p>
+          <dl class="gameover-stats victory-stats">
+            <div>
+              <dt>Score</dt>
+              <dd id="victory-score">0</dd>
+            </div>
+            <div>
+              <dt>Meilleur Score</dt>
+              <dd id="victory-best">0</dd>
+            </div>
+            <div>
+              <dt>Distance</dt>
+              <dd><span id="victory-distance">0</span> m</dd>
+            </div>
+            <div>
+              <dt>Mouches libérées</dt>
+              <dd id="victory-flies">0</dd>
+            </div>
+            <div>
+              <dt>Trésors totaux</dt>
+              <dd id="victory-total">0</dd>
+            </div>
+          </dl>
+          <div class="modal-actions">
+            <button id="btn-victory-endless" class="btn-primary" type="button">MODE LIBRE (FARM)</button>
+            <button id="btn-victory-shop" class="btn-shop" type="button">BOUTIQUE</button>
+            <button id="btn-victory-replay" class="btn-secondary" type="button">REJOUER</button>
+          </div>
+        </article>
+      </div>
+
+      <button id="btn-dev-toggle" class="btn-dev-toggle is-hidden" type="button" title="Mode Développeur (F9)">
+        &lt;/&gt; Dev
+      </button>
+
+      <div id="overlay-dev-code" class="overlay overlay-modal overlay-dev-code is-hidden">
+        <article class="modal-card glass-card dev-code-card" role="dialog" aria-modal="true" aria-labelledby="dev-code-title">
+          <p class="eyebrow">Accès restreint</p>
+          <h2 id="dev-code-title">Code secret</h2>
+          <p class="modal-copy">Saisissez le code pour ouvrir le Mode Développeur.</p>
+          <label class="dev-code-label" for="dev-code-input">Code</label>
+          <input
+            id="dev-code-input"
+            class="dev-code-input"
+            type="password"
+            placeholder="Code secret…"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <p id="dev-code-error" class="dev-code-error" aria-live="polite"></p>
+          <div class="modal-actions">
+            <button id="btn-dev-code-submit" class="btn-primary" type="button">VALIDER</button>
+            <button id="btn-dev-code-cancel" class="btn-ghost" type="button">Annuler</button>
+          </div>
+        </article>
+      </div>
+
+      <aside id="dev-panel" class="dev-panel glass-card is-hidden" aria-label="Mode Développeur">
+        <header class="dev-panel-header">
+          <h2 class="dev-panel-title">Mode Développeur · kidnkod</h2>
+          <button id="btn-dev-close" class="btn-dev-close" type="button" aria-label="Fermer">✕</button>
+        </header>
+
+        <section class="dev-panel-section">
+          <h3>Trésors</h3>
+          <div class="dev-panel-grid">
+            <button class="dev-btn" type="button" data-dev-currency="50">+50</button>
+            <button class="dev-btn" type="button" data-dev-currency="250">+250</button>
+            <button class="dev-btn" type="button" data-dev-currency="1000">+1 000</button>
+          </div>
+        </section>
+
+        <section class="dev-panel-section">
+          <h3>Artefacts &amp; Boss</h3>
+          <div class="dev-panel-grid">
+            <button class="dev-btn" type="button" data-dev-action="medallion">+1 Médaillon</button>
+            <button class="dev-btn" type="button" data-dev-action="key">+ Clé 🔑</button>
+            <button class="dev-btn" type="button" data-dev-action="all-artifacts">Tous artefacts</button>
+            <button class="dev-btn" type="button" data-dev-action="boss">TP Cage Boss 👑</button>
+            <button class="dev-btn" type="button" data-dev-action="defeat-boss">Vaincre Boss ⚡</button>
+          </div>
+        </section>
+
+        <section class="dev-panel-section">
+          <h3>Téléporter au Biome</h3>
+          <div class="dev-panel-grid">
+            <button class="dev-btn" type="button" data-dev-biome="forest">Forêt</button>
+            <button class="dev-btn" type="button" data-dev-biome="desert">Désert</button>
+            <button class="dev-btn" type="button" data-dev-biome="snow">Neige</button>
+            <button class="dev-btn" type="button" data-dev-biome="autumn_glade">Automne</button>
+            <button class="dev-btn" type="button" data-dev-biome="hell">Donjon 🔥</button>
+          </div>
+        </section>
+
+        <section class="dev-panel-section">
+          <h3>Bonus rapides</h3>
+          <div class="dev-panel-grid">
+            <button class="dev-btn" type="button" data-dev-powerup="immortality">Immortalité</button>
+            <button class="dev-btn" type="button" data-dev-powerup="magnet">Aimant</button>
+            <button class="dev-btn" type="button" data-dev-powerup="speed">Vitesse</button>
+          </div>
+        </section>
+      </aside>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
